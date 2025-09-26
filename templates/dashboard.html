@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Stray Dog Detection System{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="fas fa-chart-bar me-2"></i>
+                Dashboard & Analytics
+            </h2>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4" id="statsCards">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 id="totalDogs">-</h4>
+                            <p class="mb-0">Total Dogs Detected</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-dog fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 id="strayDogs">-</h4>
+                            <p class="mb-0">Stray Dogs</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-exclamation-triangle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 id="petDogs">-</h4>
+                            <p class="mb-0">Pet Dogs</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-home fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 id="strayPercentage">-</h4>
+                            <p class="mb-0">Stray Percentage</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-percentage fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Dog Condition Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="conditionChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Breed Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="breedChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Records and Actions -->
+    <div class="row">
+        <div class="col-md-8 mb-3">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Recent Detections</h5>
+                    <button class="btn btn-sm btn-outline-primary" onclick="refreshData()">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Condition</th>
+                                    <th>Breed</th>
+                                    <th>Location</th>
+                                    <th>Confidence</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentRecords">
+                                <tr>
+                                    <td colspan="7" class="text-center">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-primary" onclick="window.location.href='/'">
+                            <i class="fas fa-upload me-1"></i>Upload New Image
+                        </button>
+                        <button class="btn btn-success" onclick="generateReport('pdf')">
+                            <i class="fas fa-file-pdf me-1"></i>Generate PDF Report
+                        </button>
+                        <button class="btn btn-info" onclick="generateReport('csv')">
+                            <i class="fas fa-file-csv me-1"></i>Generate CSV Report
+                        </button>
+                        <button class="btn btn-warning" onclick="exportData()">
+                            <i class="fas fa-download me-1"></i>Export Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let conditionChart, breedChart;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardData();
+});
+
+function loadDashboardData() {
+    fetch('/api/stats')
+        .then(response => response.json())
+        .then(data => {
+            updateStatsCards(data);
+            updateCharts(data);
+            updateRecentRecords(data.recent_records);
+        })
+        .catch(error => {
+            console.error('Error loading dashboard data:', error);
+            showError('Failed to load dashboard data');
+        });
+}
+
+function updateStatsCards(data) {
+    document.getElementById('totalDogs').textContent = data.total_dogs;
+    document.getElementById('strayDogs').textContent = data.stray_dogs;
+    document.getElementById('petDogs').textContent = data.pet_dogs;
+    
+    const strayPercentage = data.total_dogs > 0 ? 
+        ((data.stray_dogs / data.total_dogs) * 100).toFixed(1) : 0;
+    document.getElementById('strayPercentage').textContent = strayPercentage + '%';
+}
+
+function updateCharts(data) {
+    // Condition Chart
+    const conditionCtx = document.getElementById('conditionChart').getContext('2d');
+    if (conditionChart) conditionChart.destroy();
+    
+    conditionChart = new Chart(conditionCtx, {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(data.condition_stats),
+            datasets: [{
+                data: Object.values(data.condition_stats),
+                backgroundColor: [
+                    '#28a745', // healthy
+                    '#dc3545', // injured
+                    '#ffc107', // sick
+                    '#6c757d'  // other
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    // Breed Chart
+    const breedCtx = document.getElementById('breedChart').getContext('2d');
+    if (breedChart) breedChart.destroy();
+    
+    const breedData = Object.entries(data.breed_stats)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10); // Top 10 breeds
+    
+    breedChart = new Chart(breedCtx, {
+        type: 'bar',
+        data: {
+            labels: breedData.map(item => item[0]),
+            datasets: [{
+                label: 'Count',
+                data: breedData.map(item => item[1]),
+                backgroundColor: '#007bff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function updateRecentRecords(records) {
+    const tbody = document.getElementById('recentRecords');
+    
+    if (records.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center">No records found</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = records.map(record => `
+        <tr>
+            <td>${record.id}</td>
+            <td>${new Date(record.created_at).toLocaleDateString()}</td>
+            <td>
+                <span class="badge ${record.is_stray ? 'bg-warning' : 'bg-success'}">
+                    ${record.is_stray ? 'Stray' : 'Pet'}
+                </span>
+            </td>
+            <td>
+                <span class="badge ${getConditionBadgeClass(record.condition)}">
+                    ${record.condition.charAt(0).toUpperCase() + record.condition.slice(1)}
+                </span>
+            </td>
+            <td>${record.breed || 'Unknown'}</td>
+            <td>${record.location_address || 'Not specified'}</td>
+            <td>${Math.round(record.confidence_score * 100)}%</td>
+        </tr>
+    `).join('');
+}
+
+function getConditionBadgeClass(condition) {
+    switch(condition) {
+        case 'healthy': return 'bg-success';
+        case 'injured': return 'bg-danger';
+        case 'sick': return 'bg-warning';
+        default: return 'bg-secondary';
+    }
+}
+
+function generateReport(type) {
+    const link = document.createElement('a');
+    link.href = `/generate_report?type=${type}`;
+    link.download = `stray_dog_report_${new Date().toISOString().split('T')[0]}.${type}`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function exportData() {
+    generateReport('csv');
+}
+
+function refreshData() {
+    loadDashboardData();
+}
+
+function showError(message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.querySelector('.container-fluid').insertBefore(alertDiv, document.querySelector('.row'));
+}
+</script>
+{% endblock %}

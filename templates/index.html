@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Dog Image - Stray Dog Detection System{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0">
+                        <i class="fas fa-camera me-2"></i>
+                        Upload Dog Image for Analysis
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <div class="mb-4">
+                            <label for="imageInput" class="form-label">Select Dog Image</label>
+                            <input type="file" class="form-control" id="imageInput" name="image" accept="image/*" required>
+                            <div class="form-text">Supported formats: JPG, PNG, GIF, BMP (Max 16MB)</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Additional Notes (Optional)</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Add any additional information about the dog..."></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Location Information</label>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <input type="number" class="form-control" id="latitude" name="latitude" step="any" placeholder="Latitude">
+                                </div>
+                                <div class="col-md-6">
+                                    <input type="number" class="form-control" id="longitude" name="longitude" step="any" placeholder="Longitude">
+                                </div>
+                            </div>
+                            <div class="form-text">
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="getLocationBtn">
+                                    <i class="fas fa-map-marker-alt me-1"></i>Get Current Location
+                                </button>
+                                <span class="ms-2 text-muted">Or enter coordinates manually</span>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg" id="uploadBtn">
+                                <i class="fas fa-upload me-2"></i>
+                                Analyze Image
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Image Preview -->
+                    <div id="imagePreview" class="mt-4 text-center" style="display: none;">
+                        <h5>Image Preview</h5>
+                        <img id="previewImg" class="img-fluid rounded shadow" style="max-height: 300px;">
+                    </div>
+
+                    <!-- Loading Spinner -->
+                    <div id="loadingSpinner" class="text-center mt-4" style="display: none;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Analyzing...</span>
+                        </div>
+                        <p class="mt-2">Analyzing image with AI...</p>
+                    </div>
+
+                    <!-- Results -->
+                    <div id="results" class="mt-4" style="display: none;">
+                        <h5>Analysis Results</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6 class="card-title">Classification</h6>
+                                        <p class="card-text">
+                                            <strong>Type:</strong> <span id="dogType" class="badge"></span><br>
+                                            <strong>Condition:</strong> <span id="dogCondition" class="badge"></span><br>
+                                            <strong>Confidence:</strong> <span id="confidence"></span>%
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6 class="card-title">Features</h6>
+                                        <p class="card-text">
+                                            <strong>Breed:</strong> <span id="dogBreed"></span><br>
+                                            <strong>Color:</strong> <span id="dogColor"></span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-3">
+                            <button class="btn btn-success" id="saveRecordBtn">
+                                <i class="fas fa-save me-1"></i>Save Record
+                            </button>
+                            <button class="btn btn-warning ms-2" id="correctClassificationBtn">
+                                <i class="fas fa-edit me-1"></i>Correct Classification
+                            </button>
+                            <button class="btn btn-secondary ms-2" id="analyzeAnotherBtn">
+                                <i class="fas fa-plus me-1"></i>Analyze Another
+                            </button>
+                        </div>
+                        
+                        <!-- Manual Correction Modal -->
+                        <div class="modal fade" id="correctionModal" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Correct Classification</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">Dog Type</label>
+                                            <select class="form-select" id="correctType">
+                                                <option value="pet">Pet Dog</option>
+                                                <option value="stray">Stray Dog</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Condition</label>
+                                            <select class="form-select" id="correctCondition">
+                                                <option value="healthy">Healthy</option>
+                                                <option value="injured">Injured</option>
+                                                <option value="sick">Sick</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Breed</label>
+                                            <input type="text" class="form-control" id="correctBreed" placeholder="Enter breed">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Color</label>
+                                            <input type="text" class="form-control" id="correctColor" placeholder="Enter color">
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="button" class="btn btn-primary" id="applyCorrectionBtn">Apply Correction</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- How it Works Section -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3 class="text-center mb-4">How It Works</h3>
+            <div class="row">
+                <div class="col-md-3 text-center mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="fas fa-upload fa-3x text-primary mb-3"></i>
+                            <h5>1. Upload Image</h5>
+                            <p class="text-muted">Upload a clear photo of a dog for analysis</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 text-center mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="fas fa-brain fa-3x text-primary mb-3"></i>
+                            <h5>2. AI Analysis</h5>
+                            <p class="text-muted">Our AI model analyzes the image to detect dog features</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 text-center mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="fas fa-tags fa-3x text-primary mb-3"></i>
+                            <h5>3. Classification</h5>
+                            <p class="text-muted">Dog is classified as stray/pet and condition assessed</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 text-center mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <i class="fas fa-chart-line fa-3x text-primary mb-3"></i>
+                            <h5>4. Data Collection</h5>
+                            <p class="text-muted">Results are stored for NGO and municipal use</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const imageInput = document.getElementById('imageInput');
+    const imagePreview = document.getElementById('imagePreview');
+    const previewImg = document.getElementById('previewImg');
+    const uploadForm = document.getElementById('uploadForm');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const results = document.getElementById('results');
+    const getLocationBtn = document.getElementById('getLocationBtn');
+    
+    let currentResult = null;
+
+    // Image preview
+    imageInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImg.src = e.target.result;
+                imagePreview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Get current location
+    getLocationBtn.addEventListener('click', function() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                document.getElementById('latitude').value = position.coords.latitude;
+                document.getElementById('longitude').value = position.coords.longitude;
+            }, function(error) {
+                alert('Unable to get location: ' + error.message);
+            });
+        } else {
+            alert('Geolocation is not supported by this browser.');
+        }
+    });
+
+    // Form submission
+    uploadForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData();
+        const imageFile = imageInput.files[0];
+        
+        if (!imageFile) {
+            alert('Please select an image file');
+            return;
+        }
+        
+        formData.append('image', imageFile);
+        formData.append('notes', document.getElementById('notes').value);
+        
+        // Add location data
+        const lat = document.getElementById('latitude').value;
+        const lng = document.getElementById('longitude').value;
+        if (lat && lng) {
+            formData.append('location', JSON.stringify({
+                lat: parseFloat(lat),
+                lng: parseFloat(lng)
+            }));
+        }
+        
+        // Show loading spinner
+        loadingSpinner.style.display = 'block';
+        results.style.display = 'none';
+        
+        // Upload and analyze
+        fetch('/upload', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            loadingSpinner.style.display = 'none';
+            
+            if (data.success) {
+                currentResult = data.result;
+                displayResults(data.result);
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(error => {
+            loadingSpinner.style.display = 'none';
+            alert('Error: ' + error.message);
+        });
+    });
+
+    function displayResults(result) {
+        // Update result display
+        const dogType = document.getElementById('dogType');
+        const dogCondition = document.getElementById('dogCondition');
+        const confidence = document.getElementById('confidence');
+        const dogBreed = document.getElementById('dogBreed');
+        const dogColor = document.getElementById('dogColor');
+        
+        dogType.textContent = result.is_stray ? 'Stray Dog' : 'Pet Dog';
+        dogType.className = 'badge ' + (result.is_stray ? 'bg-warning' : 'bg-success');
+        
+        dogCondition.textContent = result.condition.charAt(0).toUpperCase() + result.condition.slice(1);
+        dogCondition.className = 'badge ' + getConditionBadgeClass(result.condition);
+        
+        confidence.textContent = Math.round(result.confidence * 100);
+        dogBreed.textContent = result.breed;
+        dogColor.textContent = result.color;
+        
+        results.style.display = 'block';
+    }
+
+    function getConditionBadgeClass(condition) {
+        switch(condition) {
+            case 'healthy': return 'bg-success';
+            case 'injured': return 'bg-danger';
+            case 'sick': return 'bg-warning';
+            default: return 'bg-secondary';
+        }
+    }
+
+    // Save record button
+    document.getElementById('saveRecordBtn').addEventListener('click', function() {
+        if (currentResult) {
+            alert('Record saved successfully! You can view it in the dashboard.');
+        }
+    });
+
+    // Analyze another button
+    document.getElementById('analyzeAnotherBtn').addEventListener('click', function() {
+        uploadForm.reset();
+        imagePreview.style.display = 'none';
+        results.style.display = 'none';
+        currentResult = null;
+    });
+
+    // Correct classification button
+    document.getElementById('correctClassificationBtn').addEventListener('click', function() {
+        if (currentResult) {
+            // Pre-populate the modal with current values
+            document.getElementById('correctType').value = currentResult.is_stray ? 'stray' : 'pet';
+            document.getElementById('correctCondition').value = currentResult.condition;
+            document.getElementById('correctBreed').value = currentResult.breed;
+            document.getElementById('correctColor').value = currentResult.color;
+            
+            // Show the modal
+            const modal = new bootstrap.Modal(document.getElementById('correctionModal'));
+            modal.show();
+        }
+    });
+
+    // Apply correction button
+    document.getElementById('applyCorrectionBtn').addEventListener('click', function() {
+        if (currentResult) {
+            // Update the current result with corrected values
+            currentResult.is_stray = document.getElementById('correctType').value === 'stray';
+            currentResult.condition = document.getElementById('correctCondition').value;
+            currentResult.breed = document.getElementById('correctBreed').value;
+            currentResult.color = document.getElementById('correctColor').value;
+            currentResult.confidence = 1.0; // Set high confidence for manual corrections
+            
+            // Update the display
+            displayResults(currentResult);
+            
+            // Hide the modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('correctionModal'));
+            modal.hide();
+            
+            // Show success message
+            showAlert('Classification corrected successfully!', 'success');
+        }
+    });
+});
+</script>
+{% endblock %}

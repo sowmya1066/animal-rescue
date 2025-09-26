@@ -1,0 +1,13 @@
+Flask
+Flask-SQLAlchemy
+Pillow
+opencv-python
+tensorflow
+numpy
+pandas
+matplotlib
+seaborn
+reportlab
+geopy
+requests
+python-dotenv

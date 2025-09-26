@@ -1,0 +1,81 @@
+# ---- Global ----
+.DS_Store
+Thumbs.db
+*.log
+logs/
+*.swp
+*.swo
+
+# ---- Python / Flask backend ----
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pid
+*.cover
+.coverage*
+htmlcov/
+.cache/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+ENV/
+
+env/
+*.env
+*.env.*
+!.env.example
+
+# Python packaging
+build/
+dist/
+.eggs/
+*.egg-info/
+
+# Flask/Project generated files
+instance/
+uploads/
+static/reports/
+models/
+stray_dogs.db
+migrations/versions/__pycache__/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS/Editor
+.vscode/
+.idea/
+*.iml
+
+# ---- Node / Next.js frontend ----
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.vercel/
+frontend/.turbo/
+frontend/.cache/
+
+# Env files (frontend)
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Package manager logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Coverage/Reports
+coverage/
+coverage.lcov
+
+# Temp/archives
+*.bak
+*.tmp
+*.temp
+*.zip
+*.tar
+*.tar.gz
